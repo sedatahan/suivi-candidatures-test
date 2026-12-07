@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="2026.11.27-1">
+<meta name="app-version" content="2026.12.07-1">
 <meta name="app-update-level" content="major">
 <title>Suivi Candidatures</title>
 <meta name="mobile-web-app-capable" content="yes">
@@ -1703,6 +1703,21 @@ tr:last-child td { border-bottom: none; }
 #coach .coach-skip{background:none;border:none;font:inherit;font-size:13px;color:oklch(52% 0.02 80);padding:6px 2px;cursor:pointer}
 #coach .coach-next{background:var(--m-accent, #3730A3);color:oklch(98% 0.005 80);border:none;border-radius:12px;padding:10px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#coach .coach-spot,#coach .coach-bubble{transition:none}}
+.bug-panel{margin-top:12px}
+.bug-panel[hidden]{display:none}
+.bug-lbl{display:block;font-family:'Public Sans',sans-serif;font-size:15px;font-weight:600;color:var(--m-ink);margin-bottom:4px}
+.bug-aide{font-family:'Public Sans',sans-serif;font-size:13px;color:var(--m-ink-soft);margin-bottom:8px;max-width:60ch}
+.bug-txt{width:100%;min-height:112px;resize:vertical;box-sizing:border-box;border:1.5px solid var(--m-border);border-radius:12px;padding:12px;background:var(--m-surface);color:var(--m-ink);font:inherit;font-size:15px;line-height:1.45}
+.bug-txt:focus-visible{outline:2px solid var(--m-accent);outline-offset:1px}
+.bug-pied{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.bug-compte{font-family:'Public Sans',sans-serif;font-size:12px;color:var(--m-ink-soft)}
+.bug-envoi{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:var(--m-accent);color:oklch(98% 0.005 80);font-family:'Public Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer}
+.bug-envoi:disabled{opacity:.5;cursor:default}
+.bug-msg{margin-top:10px;font-family:'Public Sans',sans-serif;font-size:14px;color:var(--m-ink);min-height:1em}
+.bug-msg.erreur{color:oklch(40% 0.14 25)}
+.bug-pop{position:fixed;z-index:250;top:calc(58px + var(--safe-top));right:12px;width:min(380px,calc(100% - 24px));background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 28px rgba(6,21,43,.18);padding:16px}
+.bug-pop[hidden]{display:none}
+@media (prefers-reduced-motion: no-preference){.bug-pop:not([hidden]){animation:notifDescend .2s cubic-bezier(.16,1,.3,1)}}
 .mprofil-tuto-btn{width:100%;background:none;border:1.5px solid var(--m-border, #ddd);border-radius:14px;padding:12px;font:inherit;font-size:15px;color:var(--m-ink, #2b2118);cursor:pointer}
 
 /* ── Carte « Recrutement en direct » : palette Cité des métiers (à régler ici, une seule fois) ── */
@@ -2197,6 +2212,11 @@ tr:last-child td { border-bottom: none; }
     </div>
 
     <div class="mprofil-section">
+      <button class="mprofil-tuto-btn" id="bug-toggle-p" onclick="bugToggle('p')" aria-expanded="false" aria-controls="bug-panel-p">Signaler un problème</button>
+      <div class="bug-panel" id="bug-panel-p" hidden></div>
+    </div>
+
+    <div class="mprofil-section">
       <button class="mprofil-tuto-btn" onclick="tutoRestart()">Revoir le tutoriel</button>
       <div id="mprofil-version" style="margin-top:14px;font-size:11px;color:var(--m-ink-soft);text-align:center"></div>
     </div>
@@ -2221,6 +2241,7 @@ tr:last-child td { border-bottom: none; }
     <div class="header-brand">Tableau de bord</div>
     <div class="header-user">
       <span class="header-badge" id="counselor-header-name">Conseiller</span>
+      <button class="btn-logout" id="bug-toggle-c" onclick="bugToggle('c')" style="margin-right:6px" title="Signaler un problème" aria-label="Signaler un problème" aria-expanded="false" aria-controls="bug-panel-c"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M4 21V4"></path><path d="M4 4h13l-2 4 2 4H4"></path></svg></button>
       <button class="btn-logout" id="counselor-help-btn" onclick="tutoConseillerRestart()" style="margin-right:6px" title="Revoir le tutoriel" aria-label="Revoir le tutoriel">?</button>
       <button class="btn-logout" id="counselor-refresh-btn" onclick="refreshCounselor()" style="margin-right:6px" title="Rafraîchir">↻</button>
       <button class="btn-logout" onclick="logout()">Quitter</button>
@@ -2548,6 +2569,8 @@ tr:last-child td { border-bottom: none; }
 </div>
 <div id="toast" class="toast"></div>
 <button type="button" id="notif-bell-float" class="notif-bell notif-bell-float" onclick="ouvrirNotifs()" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="notif-count"></span></button>
+<div class="bug-pop" id="bug-panel-c" hidden role="region" aria-label="Signaler un problème"></div>
+
 <div id="notif-overlay" class="notif-overlay" onclick="if(event.target===this)fermerNotifs()">
   <div class="notif-panel" role="dialog" aria-modal="true" aria-labelledby="notif-titre">
     <div class="notif-top"><div class="notif-titre" id="notif-titre">Notifications</div><div><button type="button" onclick="marquerToutesLues()">Tout marquer comme lu</button><button type="button" onclick="fermerNotifs()" aria-label="Fermer">Fermer</button></div></div>
@@ -2949,6 +2972,11 @@ function estIOS() {
 }
 
 // Met à jour l'apparence du bouton selon l'état actuel de l'abonnement
+// L'abonnement push appartient à un profil : sur un appareil déjà abonné par un autre profil,
+// le nouveau profil voit les notifications désactivées et doit les activer lui-même.
+let pushAbonne = false;
+function pushProprietaire() { try { return localStorage.getItem('cap_push_user') || ''; } catch(e) { return ''; } }
+function pushEstAMoi() { const o = pushProprietaire(); return !o || o === currentUser; }   // sans mémoire : ancien abonnement, on le garde
 async function updatePushButtonState() {
   const btn = document.getElementById('btn-push');
   const mainToggle = document.getElementById('mprofil-notif-main');
@@ -2961,7 +2989,10 @@ async function updatePushButtonState() {
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    if (sub) {
+    if (sub && !pushProprietaire() && currentUser) { try { localStorage.setItem('cap_push_user', currentUser); } catch(e) {} }
+    const aMoi = !!sub && pushEstAMoi();
+    pushAbonne = aMoi;
+    if (aMoi) {
       btn.textContent = '🔔 Rappels activés';
       btn.title = 'Désactiver les rappels';
       if (mainToggle) mainToggle.checked = true;
@@ -2970,7 +3001,7 @@ async function updatePushButtonState() {
       btn.title = 'Activer les rappels';
       if (mainToggle) mainToggle.checked = false;
     }
-    setNotifSubTogglesDisabled(!sub);
+    setNotifSubTogglesDisabled(!aMoi);
   } catch (err) { /* silencieux : l'état reste par défaut */ }
 }
 
@@ -2988,7 +3019,7 @@ async function togglePushSubscription() {
   const reg = await navigator.serviceWorker.ready;
   const subExistante = await reg.pushManager.getSubscription();
 
-  if (subExistante) {
+  if (subExistante && pushEstAMoi()) {
     // Déjà abonné → on désactive
     try {
       await subExistante.unsubscribe();
@@ -2997,6 +3028,7 @@ async function togglePushSubscription() {
         body: new URLSearchParams({ code: currentUser, endpoint: subExistante.endpoint })
       });
     } catch (err) { /* on met quand même à jour l'UI */ }
+    try { localStorage.removeItem('cap_push_user'); } catch(e) {}
     updatePushButtonState();
     return;
   }
@@ -3009,10 +3041,12 @@ async function togglePushSubscription() {
       showError('Permission refusée. Vous pouvez la réactiver dans les réglages du navigateur.');
       return;
     }
-    const sub = await reg.pushManager.subscribe({
+    // Appareil déjà abonné par un autre profil : on réutilise l'abonnement, il est simplement rattaché à ce profil
+    const sub = subExistante || await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
     });
+    try { localStorage.setItem('cap_push_user', currentUser); } catch(e) {}
     await fetch(gsUrl('save_push_subscription'), {
       method: 'POST',
       body: new URLSearchParams({
@@ -3364,7 +3398,10 @@ function showError(msg) {
   el.style.display = 'block';
 }
 
+let bugEcranVu = '';
 function showScreen(name) {
+  if (name !== 'profil' && name !== 'loading' && name !== 'login') bugEcranVu = name;
+  if (typeof bugFermerPop === 'function') bugFermerPop();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
   if (name !== 'loading') document.getElementById('login-error').style.display = 'none';
@@ -3549,10 +3586,101 @@ function renderProfilMobile() {
     }
   }
 
-  loadMobileNotifPrefs();
-  updatePushButtonState();
+  updatePushButtonState().then(loadMobileNotifPrefs);
   const verEl = document.getElementById('mprofil-version');
   if (verEl) verEl.textContent = libelleVersion();
+}
+
+
+// ── SIGNALER UN PROBLÈME ─────────────────────────────────────────────────────
+// Profil des jeunes (panneau déplié dans la page) et page conseiller (panneau sous l'en-tête).
+// Envoie : code, rôle, écran précédent, version, appareil, texte. Aucune donnée de candidature.
+const BUG_MAX = 600;
+const BUG_ECRANS = { dashboard: 'Tableau de bord', youth: 'Mes candidatures', alertes: 'Annonces', stats: 'Statistiques', counselor: 'Page conseiller' };
+
+function bugAppareil() {
+  const ua = navigator.userAgent || '';
+  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'autre';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /(Chrome|CriOS)\//.test(ua) ? 'Chrome' : /(Firefox|FxiOS)\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'autre';
+  const app = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'app installée' : 'navigateur';
+  return os + ', ' + nav + ', ' + app;
+}
+
+function bugFormHTML(k) {
+  const jeune = currentRole === 'youth';
+  return '<label class="bug-lbl" for="bug-txt-' + k + '">Que s\'est-il passé ?</label>'
+    + '<div class="bug-aide">Décrivez ce que vous faisiez et ce qui ne fonctionne pas.</div>'
+    + '<textarea class="bug-txt" id="bug-txt-' + k + '" maxlength="' + BUG_MAX + '" oninput="bugCompter(\'' + k + '\')"></textarea>'
+    + '<div class="bug-pied"><span class="bug-compte" id="bug-compte-' + k + '">0 / ' + BUG_MAX + '</span>'
+    + '<button type="button" class="bug-envoi" id="bug-envoi-' + k + '" onclick="bugEnvoyer(\'' + k + '\')" disabled>Envoyer</button></div>'
+    + '<div class="bug-msg" id="bug-msg-' + k + '" role="status" aria-live="polite"></div>';
+}
+
+function bugCompter(k) {
+  const t = document.getElementById('bug-txt-' + k);
+  document.getElementById('bug-compte-' + k).textContent = t.value.length + ' / ' + BUG_MAX;
+  document.getElementById('bug-envoi-' + k).disabled = t.value.trim().length < 5;
+}
+
+function bugToggle(k) {
+  const panel = document.getElementById('bug-panel-' + k);
+  const btn = document.getElementById('bug-toggle-' + k);
+  const ouvrir = panel.hidden;
+  if (k === 'c') bugFermerPop(true);
+  if (ouvrir) {
+    if (!panel.firstChild) panel.innerHTML = bugFormHTML(k);
+    panel.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    setTimeout(() => { const t = document.getElementById('bug-txt-' + k); if (t) t.focus({ preventScroll: k === 'p' }); if (k === 'p') panel.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+  } else {
+    panel.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function bugFermerPop(sansFocus) {
+  const pop = document.getElementById('bug-panel-c');
+  if (!pop || pop.hidden) return;
+  pop.hidden = true;
+  const b = document.getElementById('bug-toggle-c'); if (b) b.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') bugFermerPop(); });
+document.addEventListener('click', e => {
+  const pop = document.getElementById('bug-panel-c');
+  if (pop && !pop.hidden && !pop.contains(e.target) && !e.target.closest('#bug-toggle-c')) bugFermerPop();
+});
+
+async function bugEnvoyer(k) {
+  const t = document.getElementById('bug-txt-' + k);
+  const btn = document.getElementById('bug-envoi-' + k);
+  const msg = document.getElementById('bug-msg-' + k);
+  const texte = t.value.trim();
+  const codeBug = currentRole === 'youth' ? currentUser : (currentConseiller && currentConseiller.code);
+  if (texte.length < 5 || !codeBug) return;
+  btn.disabled = true; msg.className = 'bug-msg'; msg.textContent = 'Envoi en cours...';
+  const params = '&code=' + encodeURIComponent(codeBug)
+    + '&role=' + (currentRole === 'youth' ? 'jeune' : 'conseiller')
+    + '&ecran=' + encodeURIComponent(BUG_ECRANS[bugEcranVu] || '')
+    + '&version=' + encodeURIComponent(APP_VERSION)
+    + '&appareil=' + encodeURIComponent(bugAppareil())
+    + '&message=' + encodeURIComponent(texte.slice(0, BUG_MAX))
+    + '&_=' + Date.now();
+  try {
+    const res = await fetch(gsUrl('signaler_bug', params), { cache: 'no-store' });
+    const data = await res.json();
+    if (data && data.success) {
+      t.value = ''; bugCompter(k);
+      msg.textContent = currentRole === 'youth'
+        ? 'Merci, votre message a bien été envoyé. Vous recevrez une notification lorsque le problème sera réglé.'
+        : 'Merci, votre message a bien été envoyé.';
+    } else if (data && data.error === 'limite') {
+      btn.disabled = false; msg.className = 'bug-msg erreur';
+      msg.textContent = 'Vous avez atteint la limite de signalements pour aujourd\'hui. Réessayez demain.';
+    } else { throw new Error('refus'); }
+  } catch (e) {
+    btn.disabled = texte.length < 5; msg.className = 'bug-msg erreur';
+    msg.textContent = 'Le message n\'a pas pu être envoyé. Réessayez dans un instant.';
+  }
 }
 
 // ── PRÉFÉRENCES NOTIFICATIONS (mobile) ───────────────────────────────────────
@@ -3585,7 +3713,7 @@ function loadMobileNotifPrefs() {
 }
 
 // Préférences de notification de cet appareil (relances / nouvelles places).
-// Valeurs par défaut : tout activé.
+// Valeurs par défaut : tout activé (l'interrupteur principal, lui, est désactivé tant que le jeune n'active pas les notifications).
 function getNotifPrefs() {
   let prefs = { relances: true, places: true, rapport: true, recrutements: true };
   try {
@@ -3645,7 +3773,7 @@ function saveMobileNotifPrefs() {
 
 async function toggleMainNotifMobile() {
   const mainOn = document.getElementById('mprofil-notif-main');
-  // À l'activation, les trois réglages repartent tous activés
+  // À l'activation, les réglages repartent tous activés
   if (mainOn && mainOn.checked) {
     try { localStorage.setItem('cap_notif_prefs', JSON.stringify({ relances: true, places: true, rapport: true, recrutements: true })); } catch (e) {}
     loadMobileNotifPrefs();
@@ -5394,6 +5522,12 @@ function ouvrirNotif(id) {
   const versCandidatures = (opts) => { if (isMobileLayout()) goMobile('youth', opts); else { renderYouth(); showScreen('youth'); } };
   switch (n.cible) {
     case 'relances': versCandidatures({ relances: true }); break;
+    case (n.cible || '').indexOf('candidature:') === 0 ? n.cible : '__aucun__': {
+      const idc = n.cible.slice('candidature:'.length);
+      versCandidatures();
+      setTimeout(() => { if ((allData[currentUser] || []).some(i => i.id === idc)) openModal(idc); }, 350);
+      break;
+    }
     case 'candidatures': versCandidatures(); break;
     case 'annonces': versAlertes(); break;
     case 'recrutements': versAlertes(); montrerQuandPret('.rec-card', false); break;

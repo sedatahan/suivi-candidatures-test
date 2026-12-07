@@ -1,5 +1,5 @@
 // ── SERVICE WORKER — CAP Candidatures ────────────────────────────────────────
-const CACHE_NAME = 'cap-20261127-1025';
+const CACHE_NAME = 'cap-20261207-1529';
 const ASSETS = ['./'];
 
 self.addEventListener('install', e => {
