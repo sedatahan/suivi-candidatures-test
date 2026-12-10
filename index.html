@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="2026.12.07-1">
-<meta name="app-update-level" content="major">
+<meta name="app-version" content="2026.12.11-1">
+<meta name="app-update-level" content="minor">
 <title>Suivi Candidatures</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -831,6 +831,9 @@ body {
 .rec-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .rec-chip { border:1.5px solid var(--border); background:none; border-radius:20px; padding:0 12px; min-height:44px; font:inherit; font-size:14px; color:var(--text); cursor:pointer; text-align:left; }
 .rec-chip.on { border-color:var(--accent); color:var(--accent); font-weight:600; }
+.rec-evt-zone { padding:14px 16px; border-top:1px solid var(--border); display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+.rec-apres { margin:0; font-size:14px; line-height:1.45; color:var(--text2); max-width:60ch; }
+.rec-passe .rec-head .rec-compte { background:transparent; color:var(--cdm-primary-ink); box-shadow:inset 0 0 0 1.5px currentColor; }
 .rec-retirees { padding:10px 16px 14px; border-top:1px solid var(--border); font-size:14px; color:var(--text2); }
 @media (prefers-reduced-motion: no-preference) { .rec-ent-corps { animation: recOuvre .2s cubic-bezier(.16,1,.3,1); } }
 @keyframes recOuvre { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
@@ -1703,6 +1706,15 @@ tr:last-child td { border-bottom: none; }
 #coach .coach-skip{background:none;border:none;font:inherit;font-size:13px;color:oklch(52% 0.02 80);padding:6px 2px;cursor:pointer}
 #coach .coach-next{background:var(--m-accent, #3730A3);color:oklch(98% 0.005 80);border:none;border-radius:12px;padding:10px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#coach .coach-spot,#coach .coach-bubble{transition:none}}
+.th-tri{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:inherit;color:inherit;padding:2px 4px;margin:-2px -4px;border-radius:6px}
+.th-tri:hover{color:var(--text)}
+.th-tri:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.th-fleche{display:inline-block;min-width:10px;font-size:11px;color:var(--accent)}
+th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--text)}
+.tri-reset{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1.5px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text2);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;white-space:nowrap}
+.tri-reset[hidden]{display:none}
+.tri-reset:hover{color:var(--text);border-color:var(--text2)}
+@media (max-width:480px){.bug-desktop{display:none !important}}
 .bug-panel{margin-top:12px}
 .bug-panel[hidden]{display:none}
 .bug-lbl{display:block;font-family:'Public Sans',sans-serif;font-size:15px;font-weight:600;color:var(--m-ink);margin-bottom:4px}
@@ -2046,8 +2058,8 @@ tr:last-child td { border-bottom: none; }
         🔔 <span id="alertes-count-badge">Nouvelles places</span>
         <span id="alertes-pastille" class="alertes-badge" style="display:none"></span>
       </button>
-      <button class="btn-logout" onclick="togglePushSubscription()" id="btn-push" title="Activer les rappels" style="padding:5px 10px;font-size:13px;margin-right:6px">
-        🔕 Rappels
+      <button class="btn-logout bug-desktop" id="bug-toggle-y" onclick="bugToggle('c','bug-toggle-y')" title="Signaler un problème" aria-label="Signaler un problème" aria-expanded="false" aria-controls="bug-panel-c" style="padding:5px 10px;font-size:13px;margin-right:6px">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 21V4"></path><path d="M4 4h13l-2 4 2 4H4"></path></svg>Signaler un problème
       </button>
     </div>
   </div>
@@ -2332,6 +2344,7 @@ tr:last-child td { border-bottom: none; }
           <option value="Reportée">Reportées</option>
           <option value="Stage">Stages décrochés</option>
         </select>
+        <button type="button" class="tri-reset" hidden onclick="setDetailSort(null)"></button>
       </div>
       <div class="filter-bar" id="detail-type-filter-bar" style="margin-bottom:14px">
         <button class="filter-btn active" onclick="setDetailTypeFilter('all',this)">Tous types</button>
@@ -2340,7 +2353,7 @@ tr:last-child td { border-bottom: none; }
       </div>
       <div class="table-wrap">
         <table id="detail-table">
-          <thead><tr><th>Type</th><th>Entreprise</th><th>Métier</th><th>Date</th><th>Statut</th><th>Contact</th><th>Notes</th></tr></thead>
+          <thead><tr><th data-tri="type" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('type')" title="Trier par type">Type<span class="th-fleche" aria-hidden="true"></span></button></th><th data-tri="entreprise" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('entreprise')" title="Trier par entreprise">Entreprise<span class="th-fleche" aria-hidden="true"></span></button></th><th data-tri="metier" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('metier')" title="Trier par métier">Métier<span class="th-fleche" aria-hidden="true"></span></button></th><th data-tri="date" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('date')" title="Trier par date">Date<span class="th-fleche" aria-hidden="true"></span></button></th><th data-tri="statut" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('statut')" title="Trier par statut">Statut<span class="th-fleche" aria-hidden="true"></span></button></th><th data-tri="contact" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('contact')" title="Trier par contact">Contact<span class="th-fleche" aria-hidden="true"></span></button></th><th data-tri="notes" aria-sort="none"><button type="button" class="th-tri" onclick="setDetailSort('notes')" title="Trier par notes">Notes<span class="th-fleche" aria-hidden="true"></span></button></th></tr></thead>
           <tbody id="detail-tbody"></tbody>
         </table>
       </div>
@@ -2978,9 +2991,9 @@ let pushAbonne = false;
 function pushProprietaire() { try { return localStorage.getItem('cap_push_user') || ''; } catch(e) { return ''; } }
 function pushEstAMoi() { const o = pushProprietaire(); return !o || o === currentUser; }   // sans mémoire : ancien abonnement, on le garde
 async function updatePushButtonState() {
-  const btn = document.getElementById('btn-push');
+  const btn = document.getElementById('btn-push');   // absent depuis le retrait du bouton Rappels de l'en-tête : le réglage vit dans le profil
   const mainToggle = document.getElementById('mprofil-notif-main');
-  if (!btn || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     if (btn) btn.style.display = 'none';
     if (mainToggle) mainToggle.disabled = true;
     setNotifSubTogglesDisabled(true);
@@ -2993,12 +3006,10 @@ async function updatePushButtonState() {
     const aMoi = !!sub && pushEstAMoi();
     pushAbonne = aMoi;
     if (aMoi) {
-      btn.textContent = '🔔 Rappels activés';
-      btn.title = 'Désactiver les rappels';
+      if (btn) { btn.textContent = '🔔 Rappels activés'; btn.title = 'Désactiver les rappels'; }
       if (mainToggle) mainToggle.checked = true;
     } else {
-      btn.textContent = '🔕 Rappels';
-      btn.title = 'Activer les rappels';
+      if (btn) { btn.textContent = '🔕 Rappels'; btn.title = 'Activer les rappels'; }
       if (mainToggle) mainToggle.checked = false;
     }
     setNotifSubTogglesDisabled(!aMoi);
@@ -3034,7 +3045,7 @@ async function togglePushSubscription() {
   }
 
   // Pas encore abonné → on demande la permission puis on s'abonne
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   try {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
@@ -3061,7 +3072,7 @@ async function togglePushSubscription() {
   } catch (err) {
     showError('Impossible d\'activer les rappels : ' + err.message);
   } finally {
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
     updatePushButtonState();
   }
 }
@@ -3092,6 +3103,7 @@ function setView(view) {
 }
 let detailFilter = 'all';
 let detailTypeFilter = 'all';
+let detailSort = null;   // { cle, dir } ; null = ordre par défaut (relances d'abord, puis date récente)
 let currentDetailCode = null;
 let currentDetailLastSeen = null; // date de lecture AVANT ouverture du dossier
 let jeunesMap = {}; // code -> nom
@@ -3622,9 +3634,11 @@ function bugCompter(k) {
   document.getElementById('bug-envoi-' + k).disabled = t.value.trim().length < 5;
 }
 
-function bugToggle(k) {
+let bugBtnPop = null;   // bouton qui a ouvert le panneau flottant (page conseiller ou en-tête jeune sur ordinateur)
+function bugToggle(k, btnId) {
   const panel = document.getElementById('bug-panel-' + k);
-  const btn = document.getElementById('bug-toggle-' + k);
+  const btn = document.getElementById(btnId || 'bug-toggle-' + k);
+  if (k === 'c') bugBtnPop = btn;
   const ouvrir = panel.hidden;
   if (k === 'c') bugFermerPop(true);
   if (ouvrir) {
@@ -3642,12 +3656,12 @@ function bugFermerPop(sansFocus) {
   const pop = document.getElementById('bug-panel-c');
   if (!pop || pop.hidden) return;
   pop.hidden = true;
-  const b = document.getElementById('bug-toggle-c'); if (b) b.setAttribute('aria-expanded', 'false');
+  const b = bugBtnPop || document.getElementById('bug-toggle-c'); if (b) b.setAttribute('aria-expanded', 'false');
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') bugFermerPop(); });
 document.addEventListener('click', e => {
   const pop = document.getElementById('bug-panel-c');
-  if (pop && !pop.hidden && !pop.contains(e.target) && !e.target.closest('#bug-toggle-c')) bugFermerPop();
+  if (pop && !pop.hidden && !pop.contains(e.target) && !e.target.closest('#bug-toggle-c, #bug-toggle-y')) bugFermerPop();
 });
 
 async function bugEnvoyer(k) {
@@ -4248,6 +4262,7 @@ function showDetail(code) {
   // Réinitialiser les filtres
   detailFilter = 'all';
   detailTypeFilter = 'all';
+  detailSort = null;
 
   // Surbrillance
   grid.querySelectorAll('.youth-card').forEach(c => {
@@ -4309,8 +4324,10 @@ function renderDetailTable(code) {
   });
   if (detailFilter !== 'all') sorted = sorted.filter(i => i.statut === detailFilter);
   if (detailTypeFilter !== 'all') sorted = sorted.filter(i => i.type === detailTypeFilter);
+  if (detailSort) sorted = trierCandidatures(sorted, detailSort);
   const grid = document.getElementById('counselor-grid');
   const panelEl = grid?.querySelector('.detail-panel-inline') || document.getElementById('detail-panel');
+  majEnTetesTri(panelEl);
   const tbody = panelEl?.querySelector('#detail-tbody') || document.getElementById('detail-tbody');
   if (!sorted.length) {
     tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px">Aucune candidature dans cette catégorie</td></tr>`;
@@ -4343,6 +4360,58 @@ function renderDetailTable(code) {
   }).join('');
 }
 
+// ── TRI DES CANDIDATURES (page conseiller) ───────────────────────────────────
+// Clic sur un en-tête : croissant, puis décroissant, puis retour à l'ordre par défaut (sans tri).
+// La date démarre du plus récent. Les cases vides passent toujours en dernier. Le tri tient compte
+// des filtres statut et type, et repart de zéro à chaque ouverture ou fermeture d'un dossier.
+const TRI_LIBELLES = { type: 'Type', entreprise: 'Entreprise', metier: 'Métier', date: 'Date', statut: 'Statut', contact: 'Contact', notes: 'Notes' };
+const TRI_ORDRE_STATUT = ['Envoyée', 'Relancée', 'Entretien', 'Stage', 'Reportée', 'Refus'];
+
+function triValeur(item, cle) {
+  switch (cle) {
+    case 'date': { const t = item.date ? new Date(parseSheetDate(item.date)).getTime() : NaN; return isNaN(t) ? null : t; }
+    case 'statut': { const i = TRI_ORDRE_STATUT.indexOf(item.statut); return i < 0 ? (item.statut ? TRI_ORDRE_STATUT.length : null) : i; }
+    case 'notes': return String(item.notes || '').trim() || null;
+    default: return String(item[cle] || '').trim() || null;
+  }
+}
+
+function trierCandidatures(liste, tri) {
+  const sens = tri.dir === 'desc' ? -1 : 1;
+  return [...liste].sort((a, b) => {
+    const va = triValeur(a, tri.cle), vb = triValeur(b, tri.cle);
+    if (va === null && vb === null) return 0;
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    const c = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'fr', { sensitivity: 'base', numeric: true });
+    return c * sens;
+  });
+}
+
+function setDetailSort(cle) {
+  if (!cle) detailSort = null;
+  else if (!detailSort || detailSort.cle !== cle) detailSort = { cle: cle, dir: cle === 'date' ? 'desc' : 'asc' };
+  else if (detailSort.dir === (cle === 'date' ? 'desc' : 'asc')) detailSort = { cle: cle, dir: cle === 'date' ? 'asc' : 'desc' };
+  else detailSort = null;
+  if (currentDetailCode) renderDetailTable(currentDetailCode);
+}
+
+function majEnTetesTri(panelEl) {
+  if (!panelEl) return;
+  panelEl.querySelectorAll('th[data-tri]').forEach(th => {
+    const actif = detailSort && detailSort.cle === th.dataset.tri;
+    th.setAttribute('aria-sort', actif ? (detailSort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    const f = th.querySelector('.th-fleche');
+    if (f) f.textContent = actif ? (detailSort.dir === 'asc' ? '↑' : '↓') : '';
+  });
+  const reset = panelEl.querySelector('.tri-reset');
+  if (reset) {
+    reset.hidden = !detailSort;
+    if (detailSort) reset.textContent = 'Tri : ' + TRI_LIBELLES[detailSort.cle].toLowerCase() + ' ' + (detailSort.dir === 'asc' ? '↑' : '↓') + '  ×';
+    reset.setAttribute('aria-label', 'Retirer le tri et revenir à l\'ordre par défaut');
+  }
+}
+
 function closeDetail() {
   const grid = document.getElementById('counselor-grid');
   const inlinePanel = grid?.querySelector('.detail-panel-inline');
@@ -4351,6 +4420,7 @@ function closeDetail() {
   currentDetailLastSeen = null;
   detailFilter = 'all';
   detailTypeFilter = 'all';
+  detailSort = null;
   grid?.querySelectorAll('.youth-card').forEach(c => c.classList.remove('active'));
 }
 
@@ -5232,7 +5302,7 @@ function renderRecrutementCard(ev, ei) {
   const date = new Date(String(ev.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '');
   const heures = ev.heure_debut ? ' · de ' + recHeure(ev.heure_debut) + (ev.heure_fin ? ' à ' + recHeure(ev.heure_fin) : '') : '';
   const ents = ev.entreprises.map((e, ci) => ({ e, ci })).sort((a, b) => (b.e.correspond ? 1 : 0) - (a.e.correspond ? 1 : 0));
-  return '<div class="rec-card">'
+  return '<div class="rec-card' + (j < 0 ? ' rec-passe' : '') + '">'
     + (ev.note ? '<div class="rec-note">' + recEsc(ev.note) + '</div>' : '')
     + '<div class="rec-head">'
     +   '<div class="rec-kicker">Apprentissage AFP/CFC</div>'
@@ -5242,6 +5312,7 @@ function renderRecrutementCard(ev, ei) {
     +   '<span class="rec-compte">' + recCompte(j) + '</span>'
     +   (ev.lien ? '<a class="rec-lien" href="' + recEsc(ev.lien) + '" target="_blank" rel="noopener">Informations pratiques</a>' : '')
     + '</div>'
+    + renderRecrutementEvenementRend(ev, ei, j)
     + ents.map(x => renderRecrutementEntreprise(x.e, ei, x.ci)).join('')
     + (ev.retirees && ev.retirees.length ? '<div class="rec-retirees">N\'est plus présente : ' + recEsc(ev.retirees.join(', ')) + '</div>' : '')
     + renderRencontresCard(ev, ei)
@@ -5268,19 +5339,28 @@ function renderRecrutementEntreprise(e, ei, ci) {
     + '</div></details>';
 }
 
-// « Je m'y rends » : le jeune signale qu'il rencontrera cette entreprise. Après l'événement, il peut
-// indiquer le nom du recruteur et ouvrir un brouillon de mail de remerciement (jamais envoyé automatiquement).
+// « Je m'y rends » se choisit pour l'événement entier (bouton sur la carte, jusqu'au jour J).
+// Après l'événement, chaque entreprise propose « J'ai rencontré cette entreprise » : tous les jeunes peuvent noter leurs rencontres,
+// même sans avoir touché « Je m'y rends ». Les rencontres alimentent « Mes rencontres » (recruteur, notes, mail de remerciement).
+function renderRecrutementEvenementRend(ev, ei, j) {
+  if (j > 0 || j === 0) {
+    return '<div class="rec-evt-zone"><button type="button" class="rec-rend-btn' + (ev.rend_evt ? ' on' : '') + '" aria-pressed="' + (ev.rend_evt ? 'true' : 'false') + '" onclick="toggleRecrutementEvenement(' + ei + ')">'
+      + (ev.rend_evt ? '✓ Je m\'y rends' : 'Je m\'y rends') + '</button></div>';
+  }
+  return '<div class="rec-evt-zone"><p class="rec-apres">Ce recrutement a eu lieu. Vous y étiez ? Ouvrez une entreprise et touchez « J\'ai rencontré cette entreprise » pour garder vos notes.</p></div>';
+}
+
 function renderRecrutementRend(e, ei, ci) {
   const ev = recrutementsData[ei];
-  let html = '<div class="rec-rend">'
+  if (recJours(ev.date) > 0) return '';
+  return '<div class="rec-rend">'
     + '<button type="button" class="rec-rend-btn' + (e.rend ? ' on' : '') + '" aria-pressed="' + (e.rend ? 'true' : 'false') + '" onclick="toggleRecrutementRend(' + ei + ',' + ci + ')">'
-    + (e.rend ? '✓ Je m\'y rends' : 'Je m\'y rends') + '</button>';
-  return html + '</div>';
+    + (e.rend ? '✓ J\'ai rencontré cette entreprise' : 'J\'ai rencontré cette entreprise') + '</button></div>';
 }
 
 async function envoyerRecrutementJeune(ev, ent, rend, recruteur) {
   const params = '&code=' + encodeURIComponent(currentUser) + '&cle=' + encodeURIComponent(ev.cle)
-    + '&entreprise=' + encodeURIComponent(ent.nom) + '&rend=' + (rend ? 'true' : 'false')
+    + (ent ? '&entreprise=' + encodeURIComponent(ent.nom) : '&niveau=evenement') + '&rend=' + (rend ? 'true' : 'false')
     + (recruteur !== undefined ? '&recruteur=' + encodeURIComponent(recruteur) : '');
   const res = await fetch(gsUrl('save_recrutement_jeune', params));
   const json = await res.json();
@@ -5292,13 +5372,32 @@ async function toggleRecrutementRend(ei, ci) {
   const avant = ent.rend;
   ent.rend = !avant;
   if (!ent.rend) ent.recruteur = '';
-  ev.rend = ev.entreprises.some(x => x.rend);
+  ev.rend = !!ev.rend_evt || ev.entreprises.some(x => x.rend);
   const ouverts = Array.from(document.querySelectorAll('.rec-ent[open]')).map(d => d.dataset.k);
   renderRecrutements();
   document.querySelectorAll('.rec-ent').forEach(d => { if (ouverts.indexOf(d.dataset.k) > -1) d.open = true; });
   try { await envoyerRecrutementJeune(ev, ent, ent.rend); }
   catch (err) {
-    ent.rend = avant; ev.rend = ev.entreprises.some(x => x.rend);
+    ent.rend = avant; ev.rend = !!ev.rend_evt || ev.entreprises.some(x => x.rend);
+    renderRecrutements();
+    showError('Impossible d\'enregistrer votre choix. Vérifiez votre connexion et réessayez.');
+  }
+}
+
+async function toggleRecrutementEvenement(ei) {
+  const ev = recrutementsData[ei];
+  const avant = { evt: !!ev.rend_evt, rend: !!ev.rend, ents: ev.entreprises.map(x => ({ rend: x.rend, recruteur: x.recruteur })) };
+  ev.rend_evt = !avant.evt;
+  // Décocher avant l'événement efface aussi d'anciennes coches par entreprise (le serveur fait de même)
+  if (!ev.rend_evt && recJours(ev.date) > 0) ev.entreprises.forEach(x => { x.rend = false; x.recruteur = ''; });
+  ev.rend = ev.rend_evt || ev.entreprises.some(x => x.rend);
+  const ouverts = Array.from(document.querySelectorAll('.rec-ent[open]')).map(d => d.dataset.k);
+  renderRecrutements();
+  document.querySelectorAll('.rec-ent').forEach(d => { if (ouverts.indexOf(d.dataset.k) > -1) d.open = true; });
+  try { await envoyerRecrutementJeune(ev, null, ev.rend_evt); }
+  catch (err) {
+    ev.rend_evt = avant.evt; ev.rend = avant.rend;
+    ev.entreprises.forEach((x, i) => { x.rend = avant.ents[i].rend; x.recruteur = avant.ents[i].recruteur; });
     renderRecrutements();
     showError('Impossible d\'enregistrer votre choix. Vérifiez votre connexion et réessayez.');
   }
