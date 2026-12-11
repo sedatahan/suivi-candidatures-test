@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="2026.12.11-1">
+<meta name="app-version" content="2026.12.11-2">
 <meta name="app-update-level" content="minor">
 <title>Suivi Candidatures</title>
 <meta name="mobile-web-app-capable" content="yes">
@@ -1608,6 +1608,18 @@ tr:last-child td { border-bottom: none; }
 }
 .mprofil-favori-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
 .mprofil-favoris-empty { font-family: 'Public Sans', sans-serif; font-size: 14px; color: var(--m-ink-soft); }
+.mprofil-objectif-row { display:flex; align-items:center; gap:10px; margin:10px 0 6px; }
+.obj-step { width:44px; height:44px; border-radius:50%; border:1.5px solid var(--m-accent); background:none; color:var(--m-accent); font-size:22px; line-height:1; cursor:pointer; font-family:'Public Sans',sans-serif; }
+.obj-step:disabled { opacity:.4; cursor:not-allowed; }
+.obj-val { width:64px; min-height:44px; text-align:center; font-family:'Public Sans',sans-serif; font-size:20px; font-weight:600; border:1px solid var(--m-border); border-radius:var(--m-radius); background:var(--m-surface); color:var(--m-ink); }
+.obj-unite { font-family:'Public Sans',sans-serif; font-size:14px; color:var(--m-ink-soft); }
+.obj-progress { font-family:'Public Sans',sans-serif; font-size:14px; color:var(--m-ink); margin:6px 0 8px; }
+.obj-bar { height:8px; border-radius:4px; background:var(--m-border); overflow:hidden; }
+.obj-bar > span { display:block; height:100%; background:var(--m-accent); border-radius:4px; transition:width .25s; }
+.obj-hint { font-family:'Public Sans',sans-serif; font-size:13px; color:var(--m-ink-soft); margin:6px 0 0; line-height:1.4; }
+.detail-objectif { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--text2); }
+.detail-objectif .obj-step { width:30px; height:30px; font-size:16px; border-color:var(--accent); color:var(--accent); }
+.detail-objectif .obj-val { width:52px; min-height:30px; font-size:14px; border-color:var(--border); background:var(--surface); color:var(--text); }
 .mprofil-export-btn {
   width: 100%; min-height: 44px; border: 1px solid var(--m-border); border-radius: var(--m-radius);
   background: var(--m-surface); color: var(--m-ink); font-family: 'Public Sans', sans-serif;
@@ -2180,6 +2192,19 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--text)}
     </div>
 
     <div class="mprofil-section">
+      <div class="mprofil-section-title">Objectif de la semaine</div>
+      <div class="mprofil-objectif-row">
+        <button type="button" class="obj-step" id="obj-moins" onclick="objectifPas(-1)" aria-label="Diminuer l'objectif">−</button>
+        <input type="number" inputmode="numeric" min="0" step="1" id="obj-val" class="obj-val" aria-label="Candidatures à envoyer par semaine" onchange="objectifSaisie(this.value)">
+        <button type="button" class="obj-step" id="obj-plus" onclick="objectifPas(1)" aria-label="Augmenter l'objectif">+</button>
+        <span class="obj-unite">candidatures par semaine</span>
+      </div>
+      <div class="obj-progress" id="obj-progress"></div>
+      <div class="obj-bar" id="obj-bar" hidden><span id="obj-bar-fill" style="width:0%"></span></div>
+      <p class="obj-hint" id="obj-hint">Choisissez un nombre de candidatures à envoyer chaque semaine. Zéro signifie pas d'objectif.</p>
+    </div>
+
+    <div class="mprofil-section">
       <div class="mprofil-toggle-row">
         <span>Notifications activées</span>
         <label class="mprofil-switch">
@@ -2213,6 +2238,13 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--text)}
         <span>Recrutements en direct</span>
         <label class="mprofil-switch">
           <input type="checkbox" id="mprofil-notif-recrutements" onchange="saveMobileNotifPrefs()">
+          <span class="mprofil-switch-track"></span>
+        </label>
+      </div>
+      <div class="mprofil-toggle-row mprofil-toggle-sub">
+        <span id="mprofil-notif-objectif-label">Objectif de la semaine</span>
+        <label class="mprofil-switch">
+          <input type="checkbox" id="mprofil-notif-objectif" onchange="saveMobileNotifPrefs()" aria-describedby="mprofil-notif-objectif-label">
           <span class="mprofil-switch-track"></span>
         </label>
       </div>
@@ -2325,6 +2357,7 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--text)}
         <div>
           <div class="detail-name" id="detail-name"></div>
           <div id="detail-favoris" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"></div>
+          <div id="detail-objectif" class="detail-objectif"></div>
         </div>
         <div class="detail-header-actions">
           <button class="btn-logout" onclick="showStatsForJeune(currentDetailCode)" title="Statistiques" style="padding:5px 10px;font-size:13px">📊 Stats</button>
@@ -2666,6 +2699,7 @@ async function restoreSession() {
         const jsonFav = await resFav.json();
         youthFavoris = jsonFav.favoris ? jsonFav.favoris.split('|').filter(Boolean) : [];
         youthTutoRemote = jsonFav.tuto || '';
+        youthObjectif = parseInt(jsonFav.objectif, 10) || 0;
         youthConseiller = jsonFav.conseiller || '';
         if (jsonFav.nom) document.getElementById('youth-header-code').textContent = jsonFav.nom;
       } catch(e) { youthFavoris = []; }
@@ -3302,6 +3336,7 @@ async function loginYouth() {
     youthConseiller = json.conseiller || '';
     youthFavoris = json.favoris ? json.favoris.split('|').filter(Boolean) : [];
     youthTutoRemote = json.tuto || '';
+    youthObjectif = parseInt(json.objectif, 10) || 0;
     favorisBannerDismissed = false;
     btnLogin.textContent = 'Chargement...';
     allData = await gsRead();
@@ -3365,7 +3400,7 @@ async function loginCounselor() {
 
 function logout() {
   youthTutoRemote = '';
-  currentUser = null; currentRole = null; currentConseiller = null; youthConseiller = ''; allData = {}; youthFilter = 'all'; youthFavoris = []; alertesData = []; alertesPostulees = new Set(); favorisBannerDismissed = false; mobileOnlyRelances = false; notifJournal = []; notifDernierChargement = 0;
+  currentUser = null; currentRole = null; currentConseiller = null; youthConseiller = ''; allData = {}; youthFilter = 'all'; youthFavoris = []; youthObjectif = 0; alertesData = []; alertesPostulees = new Set(); favorisBannerDismissed = false; mobileOnlyRelances = false; notifJournal = []; notifDernierChargement = 0;
   alertesData = []; alertesPostulees = new Set();
   clearSession();
   showScreen('login');
@@ -3582,6 +3617,7 @@ function renderProfilMobile() {
   if (codeEl) codeEl.textContent = currentUser || '—';
 
   fillBasicStats('mp', computeBasicStats(items));
+  renderObjectifProfil();
   renderCandidatureTrendInto('mprofil-chart-svg', 'mprofil-chart-labels', items);
 
   const list = document.getElementById('mprofil-favoris-list');
@@ -3697,6 +3733,93 @@ async function bugEnvoyer(k) {
   }
 }
 
+// ── OBJECTIF HEBDOMADAIRE ────────────────────────────────────────────────────
+// Nombre de candidatures à envoyer par semaine (lundi au dimanche), sans plafond. 0 = pas d'objectif.
+// Stocké dans l'onglet Jeunes (colonne I). Le jeune (profil) et le conseiller (fiche) peuvent le modifier : la dernière modification l'emporte.
+let youthObjectif = 0;
+function lundiSemaineISO() {
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function envoyeesCetteSemaine(items) {
+  const lundi = lundiSemaineISO();
+  const dim = new Date(lundi + 'T12:00:00'); dim.setDate(dim.getDate() + 6);
+  const fin = dim.getFullYear() + '-' + String(dim.getMonth() + 1).padStart(2, '0') + '-' + String(dim.getDate()).padStart(2, '0');
+  return (items || []).filter(i => i.date && i.date >= lundi && i.date <= fin).length;
+}
+function objectifProgressionTexte(fait, obj) {
+  if (obj < 1) return 'Pas d\'objectif fixé.';
+  if (fait >= obj) return 'Objectif atteint : ' + fait + ' candidature' + (fait > 1 ? 's' : '') + ' envoyée' + (fait > 1 ? 's' : '') + ' cette semaine. Bravo !';
+  return 'Cette semaine : ' + fait + ' sur ' + obj + ' candidature' + (obj > 1 ? 's' : '') + ' envoyée' + (fait > 1 ? 's' : '') + '.';
+}
+async function enregistrerObjectif(code, n) {
+  try {
+    const res = await fetch(gsUrl('save_objectif', '&code=' + encodeURIComponent(code) + '&objectif=' + n));
+    const json = await res.json();
+    return !(json && json.success === false);
+  } catch (e) { return false; }
+}
+function renderObjectifProfil() {
+  const inp = document.getElementById('obj-val');
+  if (!inp) return;
+  const fait = envoyeesCetteSemaine(allData[currentUser] || []);
+  inp.value = youthObjectif;
+  document.getElementById('obj-moins').disabled = youthObjectif < 1;
+  document.getElementById('obj-progress').textContent = objectifProgressionTexte(fait, youthObjectif);
+  const bar = document.getElementById('obj-bar');
+  bar.hidden = youthObjectif < 1;
+  document.getElementById('obj-bar-fill').style.width = youthObjectif ? Math.min(100, Math.round(fait * 100 / youthObjectif)) + '%' : '0%';
+  majObjectifNotifEtat();
+}
+// Le rappel hebdomadaire n'est disponible que lorsqu'un objectif est fixé
+function majObjectifNotifEtat() {
+  const el = document.getElementById('mprofil-notif-objectif');
+  const lab = document.getElementById('mprofil-notif-objectif-label');
+  if (!el) return;
+  el.disabled = youthObjectif < 1;
+  if (lab) lab.textContent = youthObjectif < 1 ? 'Objectif de la semaine (fixez un objectif)' : 'Objectif de la semaine';
+}
+async function definirObjectifJeune(n) {
+  n = Math.max(0, Math.min(99, Math.floor(Number(n)) || 0));
+  const avant = youthObjectif;
+  youthObjectif = n;
+  renderObjectifProfil();
+  const ok = await enregistrerObjectif(currentUser, n);
+  const hint = document.getElementById('obj-hint');
+  if (ok && hint) hint.textContent = 'Choisissez un nombre de candidatures à envoyer chaque semaine. Zéro signifie pas d\'objectif.';
+  if (!ok) {
+    youthObjectif = avant;
+    renderObjectifProfil();
+    const h = document.getElementById('obj-hint');
+    if (h) h.textContent = 'Votre objectif n\'a pas pu être enregistré. Vérifiez votre connexion et réessayez.';
+  }
+}
+function objectifPas(delta) { definirObjectifJeune(youthObjectif + delta); }
+function objectifSaisie(v) { definirObjectifJeune(v); }
+
+// Fiche du conseiller : même réglage, dans l'en-tête de la fiche du jeune
+function renderDetailObjectif(code, n) {
+  const grid = document.getElementById('counselor-grid');
+  const panel = (grid && grid.querySelector('.detail-panel-inline')) || document.getElementById('detail-panel');
+  const box = panel && panel.querySelector('#detail-objectif');
+  if (!box) return;
+  const fait = envoyeesCetteSemaine(allData[code] || []);
+  box.innerHTML = '<span>Objectif hebdomadaire</span>'
+    + '<button type="button" class="obj-step" aria-label="Diminuer l\'objectif" ' + (n < 1 ? 'disabled' : '') + ' data-d="-1">−</button>'
+    + '<input type="number" min="0" step="1" class="obj-val" aria-label="Objectif hebdomadaire de candidatures" value="' + n + '">'
+    + '<button type="button" class="obj-step" aria-label="Augmenter l\'objectif" data-d="1">+</button>'
+    + '<span>' + (n < 1 ? 'Pas d\'objectif' : 'Cette semaine : ' + fait + ' sur ' + n) + '</span>';
+  const maj = async v => {
+    v = Math.max(0, Math.min(99, Math.floor(Number(v)) || 0));
+    renderDetailObjectif(code, v);
+    const ok = await enregistrerObjectif(code, v);
+    if (!ok) { renderDetailObjectif(code, n); showError('L\'objectif n\'a pas pu être enregistré. Réessayez.'); }
+  };
+  box.querySelectorAll('.obj-step').forEach(b => b.addEventListener('click', () => maj(n + Number(b.dataset.d))));
+  box.querySelector('.obj-val').addEventListener('change', e => maj(e.target.value));
+}
+
 // ── PRÉFÉRENCES NOTIFICATIONS (mobile) ───────────────────────────────────────
 // Les trois réglages (relances, nouvelles places, rapport de stage) n'apparaissent que si les notifications sont activées
 function setNotifSubTogglesDisabled(disabled) {
@@ -3709,7 +3832,7 @@ function setNotifSubTogglesDisabled(disabled) {
 }
 
 function loadMobileNotifPrefs() {
-  let prefs = { relances: true, places: true, rapport: true, recrutements: true };
+  let prefs = { relances: true, places: true, rapport: true, recrutements: true, objectif: true };
   try {
     const raw = localStorage.getItem('cap_notif_prefs');
     if (raw) prefs = Object.assign(prefs, JSON.parse(raw));
@@ -3722,6 +3845,9 @@ function loadMobileNotifPrefs() {
   if (rapEl) rapEl.checked = prefs.rapport;
   const recEl = document.getElementById('mprofil-notif-recrutements');
   if (recEl) recEl.checked = prefs.recrutements;
+  const objEl = document.getElementById('mprofil-notif-objectif');
+  if (objEl) objEl.checked = prefs.objectif;
+  majObjectifNotifEtat();
   const mainEl = document.getElementById('mprofil-notif-main');
   setNotifSubTogglesDisabled(!(mainEl && mainEl.checked));
 }
@@ -3729,7 +3855,7 @@ function loadMobileNotifPrefs() {
 // Préférences de notification de cet appareil (relances / nouvelles places).
 // Valeurs par défaut : tout activé (l'interrupteur principal, lui, est désactivé tant que le jeune n'active pas les notifications).
 function getNotifPrefs() {
-  let prefs = { relances: true, places: true, rapport: true, recrutements: true };
+  let prefs = { relances: true, places: true, rapport: true, recrutements: true, objectif: true };
   try {
     const raw = localStorage.getItem('cap_notif_prefs');
     if (raw) prefs = Object.assign(prefs, JSON.parse(raw));
@@ -3754,7 +3880,8 @@ async function syncPushPrefsToServer(prefs) {
         relances: String(prefs.relances),
         places: String(prefs.places),
         rapport: String(prefs.rapport),
-        recrutements: String(prefs.recrutements)
+        recrutements: String(prefs.recrutements),
+        objectif: String(prefs.objectif)
       })
     });
     let ok = true;
@@ -3768,7 +3895,8 @@ async function syncPushPrefsToServer(prefs) {
           relances: String(prefs.relances),
           places: String(prefs.places),
           rapport: String(prefs.rapport),
-          recrutements: String(prefs.recrutements)
+          recrutements: String(prefs.recrutements),
+          objectif: String(prefs.objectif)
         })
       });
     }
@@ -3780,7 +3908,8 @@ function saveMobileNotifPrefs() {
   const placesEl = document.getElementById('mprofil-notif-places');
   const rapEl = document.getElementById('mprofil-notif-rapport');
   const recEl = document.getElementById('mprofil-notif-recrutements');
-  const prefs = { relances: relEl ? relEl.checked : true, places: placesEl ? placesEl.checked : true, rapport: rapEl ? rapEl.checked : true, recrutements: recEl ? recEl.checked : true };
+  const objEl = document.getElementById('mprofil-notif-objectif');
+  const prefs = { relances: relEl ? relEl.checked : true, places: placesEl ? placesEl.checked : true, rapport: rapEl ? rapEl.checked : true, recrutements: recEl ? recEl.checked : true, objectif: objEl ? objEl.checked : true };
   try { localStorage.setItem('cap_notif_prefs', JSON.stringify(prefs)); } catch (e) {}
   syncPushPrefsToServer(prefs);
 }
@@ -3789,7 +3918,7 @@ async function toggleMainNotifMobile() {
   const mainOn = document.getElementById('mprofil-notif-main');
   // À l'activation, les réglages repartent tous activés
   if (mainOn && mainOn.checked) {
-    try { localStorage.setItem('cap_notif_prefs', JSON.stringify({ relances: true, places: true, rapport: true, recrutements: true })); } catch (e) {}
+    try { localStorage.setItem('cap_notif_prefs', JSON.stringify({ relances: true, places: true, rapport: true, recrutements: true, objectif: true })); } catch (e) {}
     loadMobileNotifPrefs();
   }
   await togglePushSubscription();
@@ -4306,6 +4435,7 @@ function showDetail(code) {
     .then(json => {
       const favs = json.favoris ? json.favoris.split('|').filter(Boolean) : [];
       renderDetailFavoris(favs);
+      renderDetailObjectif(code, parseInt(json.objectif, 10) || 0);
     }).catch(() => {});
 
   renderDetailTable(code);
